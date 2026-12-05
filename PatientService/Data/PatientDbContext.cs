@@ -85,6 +85,7 @@ namespace PatientService.Data
                 entity.Property(x => x.Status).HasColumnName("status").HasMaxLength(100).IsRequired();
                 entity.Property(x => x.Result).HasColumnName("result").HasMaxLength(4000);
                 entity.Property(x => x.ReportUrl).HasColumnName("report_url").HasMaxLength(1000);
+                entity.Property(x => x.Price).HasColumnName("price").HasPrecision(12, 2);
                 entity.Property(x => x.ResultUploadedAt).HasColumnName("result_uploaded_at");
             });
         }

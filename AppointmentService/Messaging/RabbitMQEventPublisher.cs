@@ -10,6 +10,7 @@ namespace AppointmentService.Messaging
         private static readonly string[] SubscriberQueues =
         {
             "bill.appointment.created",
+            "billing.appointment.created.v2",
             "notification.appointment.created",
             "patient.appointment.created",
             "doctor.appointment.created"

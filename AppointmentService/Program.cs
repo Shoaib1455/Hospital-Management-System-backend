@@ -32,6 +32,12 @@ builder.Services.AddSwaggerGen();
  
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppointmentDbContext>();
+    await db.Database.ExecuteSqlRawAsync("ALTER TABLE appointments DROP CONSTRAINT IF EXISTS ck_appointments_status; ALTER TABLE appointments ADD CONSTRAINT ck_appointments_status CHECK (status IN ('PendingPayment', 'Completed', 'Cancelled'));");
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

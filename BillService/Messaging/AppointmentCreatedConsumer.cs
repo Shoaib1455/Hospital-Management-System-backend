@@ -10,21 +10,21 @@ namespace BillService.Messaging
     public class AppointmentCreatedConsumer : BackgroundService
     {
         private const string ExchangeName = "hospital.exchange";
-        private const string QueueName = "bill.appointment.created";
+        private const string QueueName = "billing.appointment.created.v2";
         private const string RoutingKey = "appointment.created";
 
         private readonly IConfiguration _configuration;
         private readonly ILogger<AppointmentCreatedConsumer> _logger;
-        private readonly BillStore _store;
+        private readonly IServiceScopeFactory _scopes;
 
         public AppointmentCreatedConsumer(
             IConfiguration configuration,
             ILogger<AppointmentCreatedConsumer> logger,
-            BillStore store)
+            IServiceScopeFactory scopes)
         {
             _configuration = configuration;
             _logger = logger;
-            _store = store;
+            _scopes = scopes;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -66,7 +66,9 @@ namespace BillService.Messaging
                                     Doctorid = evt.Doctorid,
                                     Amount = evt.Amount != 0 ? evt.Amount : evt.ConsultationFee
                                 };
-                                _store.Add(bill);
+                                using var scope = _scopes.CreateScope();
+                                var store = scope.ServiceProvider.GetRequiredService<BillStore>();
+                                await store.AddAppointmentAsync(bill, bill.Amount);
                                 _logger.LogInformation(
                                     "BillService created bill {BillId} for appointment {AppointmentId}",
                                     bill.Id, evt.AppointmentId);

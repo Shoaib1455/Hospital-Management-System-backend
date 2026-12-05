@@ -35,14 +35,14 @@ public partial class AppointmentDbContext : DbContext
             entity.Property(e => e.Id)
                 .HasDefaultValueSql("gen_random_uuid()")
                 .HasColumnName("id");
-            entity.Property(e => e.Appointmentdate).HasColumnName("Appointmentdate");
-            entity.Property(e => e.Appointmenttime).HasColumnName("Appointmenttime");
+            entity.Property(e => e.Appointmentdate).HasColumnName("appointmentdate");
+            entity.Property(e => e.Appointmenttime).HasColumnName("appointmenttime");
             entity.Property(e => e.Createdat)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("createdat");
-            entity.Property(e => e.Doctorid).HasColumnName("Doctorid");
-            entity.Property(e => e.Patientid).HasColumnName("Patientid");
+            entity.Property(e => e.Doctorid).HasColumnName("doctorid");
+            entity.Property(e => e.Patientid).HasColumnName("patientid");
             entity.Property(e => e.Status)
                 .HasMaxLength(30)
                 .HasDefaultValueSql("'Scheduled'::character varying")
