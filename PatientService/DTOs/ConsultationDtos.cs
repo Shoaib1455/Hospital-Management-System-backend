@@ -15,6 +15,7 @@ public class RecommendedTestDto
 {
     public string Name { get; set; } = string.Empty;
     public string? Instructions { get; set; }
+    public decimal Price { get; set; }
 }
 
 public class UploadTestResultDto

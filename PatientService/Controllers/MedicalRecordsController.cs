@@ -9,13 +9,14 @@ namespace PatientService.Controllers;
 
 [ApiController]
 [Route("api")]
-public class MedicalRecordsController(PatientDbContext db, IHttpClientFactory clients) : ControllerBase
+public class MedicalRecordsController(PatientDbContext db, IHttpClientFactory clients, PatientService.Messaging.LabBillingPublisher labBilling) : ControllerBase
 {
     [HttpPost("appointments/{appointmentId:guid}/consultation")]
     public async Task<IActionResult> SaveConsultation(Guid appointmentId, CreateConsultationDto dto)
     {
         if (appointmentId != dto.AppointmentId || dto.PatientId == Guid.Empty || dto.DoctorId == Guid.Empty)
             return BadRequest("Appointment, patient, and doctor IDs are required and must match.");
+        if (dto.RecommendedTests.Any(t => t.Price < 0)) return BadRequest("Lab test prices cannot be negative.");
         if (!await db.Patients.AnyAsync(p => p.Id == dto.PatientId)) return NotFound("Patient not found.");
         var existing = await db.MedicalConsultations.Include(x => x.RecommendedTests).SingleOrDefaultAsync(x => x.AppointmentId == appointmentId);
         if (existing != null) return Conflict("A consultation has already been recorded for this appointment.");
@@ -23,8 +24,8 @@ public class MedicalRecordsController(PatientDbContext db, IHttpClientFactory cl
         {
             Id = Guid.NewGuid(), AppointmentId = appointmentId, PatientId = dto.PatientId, DoctorId = dto.DoctorId,
             Diagnosis = dto.Diagnosis, Notes = dto.Notes, PrescribedMedicines = dto.PrescribedMedicines,
-            RecommendedTests = dto.RecommendedTests.Where(t => !string.IsNullOrWhiteSpace(t.Name)).Select(t => new RecommendedTest
-            { Id = Guid.NewGuid(), Name = t.Name.Trim(), Instructions = t.Instructions }).ToList()
+            RecommendedTests = dto.RecommendedTests.Where(t => !string.IsNullOrWhiteSpace(t.Name) && t.Price >= 0).Select(t => new RecommendedTest
+            { Id = Guid.NewGuid(), Name = t.Name.Trim(), Instructions = t.Instructions, Price = t.Price }).ToList()
         };
         db.MedicalConsultations.Add(record);
         await db.SaveChangesAsync();
@@ -42,6 +43,9 @@ public class MedicalRecordsController(PatientDbContext db, IHttpClientFactory cl
         test.Status = "Completed";
         test.ResultUploadedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
+        var appointmentId = await db.MedicalConsultations.Where(x => x.Id == test.ConsultationId).Select(x => x.AppointmentId).SingleAsync();
+        await labBilling.PublishAsync(new PatientService.Events.LabTestCompletedEvent
+        { AppointmentId = appointmentId, TestId = test.Id, TestName = test.Name, Amount = test.Price });
         return Ok(test);
     }
 

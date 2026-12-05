@@ -15,11 +15,18 @@ builder.Services.AddDbContext<PatientDbContext>(options =>
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IPatientService, PatientServices>();
 builder.Services.AddSingleton<ReceivedAppointmentStore>();
+builder.Services.AddSingleton<PatientService.Messaging.LabBillingPublisher>();
 builder.Services.AddHostedService<AppointmentCreatedConsumer>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<PatientDbContext>();
+    await db.Database.ExecuteSqlRawAsync("ALTER TABLE recommended_tests ADD COLUMN IF NOT EXISTS price numeric(12,2) NOT NULL DEFAULT 0");
+}
 
 if (app.Environment.IsDevelopment())
 {

@@ -24,5 +24,6 @@ public class RecommendedTest
     [MaxLength(100)] public string Status { get; set; } = "Recommended";
     [MaxLength(4000)] public string? Result { get; set; }
     [MaxLength(1000)] public string? ReportUrl { get; set; }
+    public decimal Price { get; set; }
     public DateTime? ResultUploadedAt { get; set; }
 }

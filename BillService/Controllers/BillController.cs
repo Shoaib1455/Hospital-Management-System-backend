@@ -15,6 +15,17 @@ namespace BillService.Controllers
         }
 
         [HttpGet]
-        public IActionResult GetAll() => Ok(_store.GetAll());
+        public async Task<IActionResult> GetAll() => Ok((await _store.GetAllAsync()).Select(bill => new
+        {
+            bill.Id,
+            bill.AppointmentId,
+            bill.Patientid,
+            bill.Doctorid,
+            bill.Amount,
+            bill.Status,
+            bill.CreatedAt,
+            Charges = bill.Charges.Select(charge => new
+            { charge.Id, charge.SourceId, charge.Description, charge.Amount, charge.CreatedAt })
+        }));
     }
 }
